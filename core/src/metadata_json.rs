@@ -424,6 +424,16 @@ async fn fetch_metadata_json(
 
         match response.error_for_status() {
             Ok(res) => {
+                // A uri that serves the artwork itself carries no json to parse.
+                if res
+                    .headers()
+                    .get(reqwest::header::CONTENT_TYPE)
+                    .and_then(|value| value.to_str().ok())
+                    .map_or(false, |value| value.trim_start().starts_with("image/"))
+                {
+                    return Ok(serde_json::json!({ "image": url.to_string() }));
+                }
+
                 let bytes = res
                     .bytes()
                     .await
