@@ -249,6 +249,14 @@ pub fn v1_content_from_json(asset_data: &extensions::asset::Row) -> Result<Conte
             links.insert(f.to_string(), l.to_owned());
         }
     }
+    // A uri that serves the artwork itself carries no json naming an image.
+    if !links.contains_key("image")
+        && to_uri(json_uri.clone())
+            .and_then(get_mime)
+            .is_some_and(|mime| mime.type_() == "image")
+    {
+        links.insert("image".to_string(), Value::String(json_uri.clone()));
+    }
     let category = safe_select(selector, "$.properties.category").cloned();
 
     let mut actual_files: HashMap<String, File> = HashMap::new();
