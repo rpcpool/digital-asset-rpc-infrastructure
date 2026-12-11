@@ -221,12 +221,19 @@ pub async fn upsert_assets_mint_account_columns<T: ConnectionTrait + Transaction
     columns: AssetMintAccountColumns,
     txn_or_conn: &T,
 ) -> Result<(), DbErr> {
-    let specification_asset_class = SpecificationAssetClass::FungibleToken;
-    let (specification_version, owner_type) =
+    let (specification_asset_class, specification_version, owner_type) =
         if columns.supply == Decimal::from(1) && columns.decimals == 0 {
-            (Some(SpecificationVersions::V1), OwnerType::Single)
+            (
+                SpecificationAssetClass::Nft,
+                Some(SpecificationVersions::V1),
+                OwnerType::Single,
+            )
         } else {
-            (None, OwnerType::Token)
+            (
+                SpecificationAssetClass::FungibleToken,
+                None,
+                OwnerType::Token,
+            )
         };
 
     let active_model = asset::ActiveModel {
