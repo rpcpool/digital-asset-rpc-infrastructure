@@ -69,6 +69,7 @@ pub async fn start_backfill(context: MetadataJsonBackfillerContext) -> Result<()
                     metadata_url,
                     COALESCE(
                         metadata = '"processing"'::jsonb
+                        OR reindex IS TRUE
                         OR (
                             metadata ->> '_das_status' = 'unreachable'
                             AND metadata ->> '_das_url' IS DISTINCT FROM metadata_url
