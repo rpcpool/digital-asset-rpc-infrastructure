@@ -12,6 +12,10 @@ use tokio::{sync::mpsc::channel, task::JoinSet, time::Instant};
 
 const SCAN_WINDOW: i64 = 50_000;
 
+// Slot at 2026-12-22 00:00 UTC. Reindex rows below it are left alone: that
+// backlog is ~105M rows and will not finish inside the sweep window.
+const REINDEX_MIN_SLOT: i64 = 484_509_427;
+
 #[derive(Parser, Clone, Debug)]
 pub struct ConfigArgs {
     /// The number of db entries to process in a single batch
@@ -69,7 +73,7 @@ pub async fn start_backfill(context: MetadataJsonBackfillerContext) -> Result<()
                     metadata_url,
                     COALESCE(
                         metadata = '"processing"'::jsonb
-                        OR reindex IS TRUE
+                        OR (reindex IS TRUE AND slot_updated >= $3)
                         OR (
                             metadata ->> '_das_status' = 'unreachable'
                             AND metadata ->> '_das_url' IS DISTINCT FROM metadata_url
@@ -84,6 +88,7 @@ pub async fn start_backfill(context: MetadataJsonBackfillerContext) -> Result<()
             )
             .bind(&last_id)
             .bind(SCAN_WINDOW)
+            .bind(REINDEX_MIN_SLOT)
             .fetch_all(&control_pool)
             .await
             .context("fetching asset_data primary-key window")?;
