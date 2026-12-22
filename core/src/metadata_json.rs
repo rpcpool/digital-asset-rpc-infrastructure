@@ -524,6 +524,14 @@ pub async fn perform_metadata_json_task(
                 .exec(&conn)
                 .await?;
 
+            // A row still holding real json keeps it: the filter above leaves it
+            // untouched. Clear reindex so a dead uri is not refetched every sweep.
+            asset_data::Entity::update_many()
+                .col_expr(asset_data::Column::Reindex, Expr::value(Some(false)))
+                .filter(asset_data::Column::Id.eq(download_metadata_info.asset_data_id.clone()))
+                .exec(&conn)
+                .await?;
+
             Err(MetadataJsonTaskError::Fetch(e))
         }
     }
